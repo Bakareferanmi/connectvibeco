@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X, Upload, Loader2 } from "lucide-react";
+import Image from "next/image";
 import { useModalA11y } from "@/lib/useModalA11y";
 import type { Accent, EventListing, TripListing } from "@/lib/types";
 
@@ -42,6 +43,8 @@ export default function ListingFormModal(props: ListingFormModalProps) {
   const [accent, setAccent] = useState<Accent>(props.initial?.accent ?? "magenta");
   const [description, setDescription] = useState(props.initial?.description ?? "");
   const [image, setImage] = useState(props.initial?.images?.[0] ?? "");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
 
   const [category, setCategory] = useState(isEvent ? (props.initial as EventListing | undefined)?.category ?? "Social" : "");
   const [date, setDate] = useState(isEvent ? (props.initial as EventListing | undefined)?.date ?? "" : "");
@@ -54,6 +57,34 @@ export default function ListingFormModal(props: ListingFormModalProps) {
   );
 
   const canSave = title.trim() && location.trim() && price.trim() && description.trim();
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file later
+    if (!file) return;
+
+    setUploadError("");
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setUploadError(data.error ?? "Upload failed.");
+        return;
+      }
+      setImage(data.url);
+    } catch {
+      setUploadError("Upload failed. Check your connection.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -208,8 +239,45 @@ export default function ListingFormModal(props: ListingFormModalProps) {
           )}
 
           <div>
-            <label className={labelClass}>Image URL</label>
-            <input className={inputClass} value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." />
+            <label className={labelClass}>Image</label>
+
+            {image && (
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/10 mb-2 bg-white/5">
+                <Image src={image} alt="" fill sizes="400px" className="object-cover" />
+              </div>
+            )}
+
+            <label
+              className={`flex items-center justify-center gap-2 h-10 rounded-xl border border-dashed border-white/15 text-[13px] text-white/60 hover:bg-white/5 transition-colors cursor-pointer ${
+                uploading ? "opacity-60 pointer-events-none" : ""
+              }`}
+            >
+              {uploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              {uploading ? "Uploading…" : image ? "Replace image" : "Upload image"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+            </label>
+            {uploadError && <p className="text-[12px] text-red-400 mt-1.5">{uploadError}</p>}
+
+            <details className="mt-2">
+              <summary className="text-[12px] text-white/40 cursor-pointer hover:text-white/60 transition-colors">
+                Or paste an image URL instead
+              </summary>
+              <input
+                className={`${inputClass} mt-1.5`}
+                value={image}
+                onChange={(e) => setImage(e.target.value)}
+                placeholder="https://..."
+              />
+            </details>
           </div>
 
           <div>
