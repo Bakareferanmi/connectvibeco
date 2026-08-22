@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Calendar, MapPin, Ticket as TicketIcon, Bookmark, ArrowRight, Compass } from "lucide-react";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
@@ -44,8 +45,10 @@ function ItemCard({ item }: { item: DashboardItem }) {
       href={item.href}
       className="w-[240px] flex-shrink-0 rounded-2xl bg-panel border border-white/10 overflow-hidden hover:border-white/20 transition-colors"
     >
-      <div className="aspect-[4/3] bg-white/5">
-        {item.image && <img src={item.image} alt={item.title} className="w-full h-full object-cover" />}
+      <div className="relative aspect-[4/3] bg-white/5">
+        {item.image && (
+          <Image src={item.image} alt={item.title} fill sizes="240px" className="object-cover" />
+        )}
       </div>
       <div className="p-4">
         <p className="text-[14px] font-medium text-white truncate mb-1">{item.title}</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { Download, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Membership } from "@/lib/useMembership";
@@ -65,7 +66,14 @@ export default function MembershipCard({ membership }: MembershipCardProps) {
         <div className="relative h-full flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
-              <img src="/CVC-white.png" alt="" className="w-7 h-7 flex-shrink-0" crossOrigin="anonymous" />
+              <Image
+                src="/CVC-white.png"
+                alt=""
+                width={28}
+                height={28}
+                className="w-7 h-7 flex-shrink-0"
+                crossOrigin="anonymous"
+              />
               <div>
                 <p className="font-display font-semibold text-white text-[15px] tracking-tight">
                   connect vibe

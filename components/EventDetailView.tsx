@@ -21,23 +21,23 @@ const ACCENTS: Record<Accent, { text: string }> = {
 
 const LOW_SPOTS_THRESHOLD = 3;
 
-export default function EventDetailView({ id }: { id: string }) {
-  const [events, setEvents] = useState<EventListing[]>([]);
-  const [ready, setReady] = useState(false);
+export default function EventDetailView({ initialEvent }: { initialEvent: EventListing | null }) {
+  const [event] = useState<EventListing | null>(initialEvent);
+  // Only used for the "more events like this" section below — fetched
+  // lazily and non-blocking, since the main event content is already
+  // server-rendered via initialEvent and shouldn't wait on it.
+  const [otherEvents, setOtherEvents] = useState<EventListing[]>([]);
 
   useEffect(() => {
     fetch("/api/events")
       .then((res) => res.json())
       .then((data) => {
-        if (data.ok) setEvents(data.events);
+        if (data.ok) setOtherEvents(data.events);
       })
-      .catch(() => {})
-      .finally(() => setReady(true));
+      .catch(() => {});
   }, []);
 
-  const event = events.find((e) => e.id === id);
-
-  if (ready && !event) {
+  if (!event) {
     return (
       <div className="min-h-screen bg-ink">
         <Nav />
@@ -52,11 +52,9 @@ export default function EventDetailView({ id }: { id: string }) {
     );
   }
 
-  if (!event) return null;
-
   const a = ACCENTS[event.accent];
   const isFillingFast = event.spots <= LOW_SPOTS_THRESHOLD;
-  const related = events.filter((e) => e.category === event.category && e.id !== event.id).slice(0, 3);
+  const related = otherEvents.filter((e) => e.category === event.category && e.id !== event.id).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-ink">

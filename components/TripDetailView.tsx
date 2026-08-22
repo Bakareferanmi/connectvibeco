@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Calendar, MapPin, Users, ArrowLeft, Check, Flame } from "lucide-react";
 import Footer from "@/components/Footer";
@@ -20,23 +19,10 @@ const ACCENTS: Record<Accent, { text: string; bg: string }> = {
 
 const LOW_SPOTS_THRESHOLD = 3;
 
-export default function TripDetailView({ id }: { id: string }) {
-  const [trips, setTrips] = useState<TripListing[]>([]);
-  const [ready, setReady] = useState(false);
+export default function TripDetailView({ initialTrip }: { initialTrip: TripListing | null }) {
+  const trip = initialTrip;
 
-  useEffect(() => {
-    fetch("/api/trips")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok) setTrips(data.trips);
-      })
-      .catch(() => {})
-      .finally(() => setReady(true));
-  }, []);
-
-  const trip = trips.find((t) => t.id === id);
-
-  if (ready && !trip) {
+  if (!trip) {
     return (
       <div className="min-h-screen bg-ink">
         <Nav />
@@ -50,8 +36,6 @@ export default function TripDetailView({ id }: { id: string }) {
       </div>
     );
   }
-
-  if (!trip) return null;
 
   const a = ACCENTS[trip.accent];
   const isFillingFast = trip.spots <= LOW_SPOTS_THRESHOLD;

@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireAdmin } from "@/lib/require-admin";
 
+// Trips only change via admin writes, so the public listing can be cached
+// for a short window instead of hitting Postgres on every page load across
+// search, bookings, dashboard, and saved.
+export const revalidate = 60;
+
 export async function GET() {
   const rows = await sql`SELECT * FROM trips ORDER BY created_at DESC`;
   return NextResponse.json({ ok: true, trips: rows });

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { Calendar, MapPin, Users, ArrowUpRight, Heart, Flame } from "lucide-react";
 import type { EventListing, Accent } from "@/lib/types";
@@ -56,12 +57,13 @@ export default function TicketCard({ event }: { event: EventListing }) {
       </button>
 
       {coverImage && (
-        <div className="aspect-[16/10] w-full overflow-hidden bg-white/5">
-          <img
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-white/5">
+          <Image
             src={coverImage}
             alt={event.title}
-            loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
         </div>
       )}

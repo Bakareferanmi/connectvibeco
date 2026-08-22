@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { User } from "@/lib/auth-context";
 
 export const AVATAR_PRESETS = [
@@ -47,9 +48,11 @@ export default function Avatar({ user, size = 24 }: { user: User; size?: number 
 
   if (user.avatarUrl) {
     return (
-      <img
+      <Image
         src={user.avatarUrl}
         alt={user.name}
+        width={size}
+        height={size}
         style={{ width: dimension, height: dimension }}
         className="rounded-full object-cover flex-shrink-0"
       />

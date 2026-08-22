@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { Download, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { Ticket } from "@/lib/types";
@@ -47,8 +48,8 @@ export default function TicketReceipt({ ticket, location, image }: TicketReceipt
     <div>
       <div ref={receiptRef} className="rounded-2xl bg-ink border border-white/10 overflow-hidden">
         {image && (
-          <div className="aspect-[16/9] bg-white/5">
-            <img src={image} alt={ticket.title} className="w-full h-full object-cover" />
+          <div className="relative aspect-[16/9] bg-white/5">
+            <Image src={image} alt={ticket.title} fill sizes="(min-width: 640px) 500px, 100vw" className="object-cover" />
           </div>
         )}
         <div className="p-5">

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Calendar, MapPin } from "lucide-react";
 import TicketReceipt from "@/components/TicketReceipt";
 import type { Ticket } from "@/lib/types";
@@ -17,8 +18,8 @@ export default function BookingCard({ ticket, href, location, image }: BookingCa
     <div className="rounded-2xl bg-panel border border-white/10 overflow-hidden p-5">
       <Link href={href} className="block mb-4">
         {image && (
-          <div className="aspect-[16/9] bg-white/5 rounded-xl overflow-hidden mb-3">
-            <img src={image} alt={ticket.title} className="w-full h-full object-cover" />
+          <div className="relative aspect-[16/9] bg-white/5 rounded-xl overflow-hidden mb-3">
+            <Image src={image} alt={ticket.title} fill sizes="(min-width: 640px) 400px, 100vw" className="object-cover" />
           </div>
         )}
         <h3 className="text-[15px] font-medium text-white mb-1">{ticket.title}</h3>

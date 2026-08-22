@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { FaInstagram, FaFacebookF, FaXTwitter, FaPinterestP, FaThreads, FaTiktok } from "react-icons/fa6";
 import type { SocialKey } from "@/lib/adminStore";
 
@@ -65,7 +66,7 @@ export default function Footer() {
         <div className="grid sm:grid-cols-4 gap-10 mb-12">
           <div>
             <div className="flex items-center mb-3">
-              <img src="/CVC.png" alt="Connect Vibe Co" className="w-9 h-9" />
+              <Image src="/CVC.png" alt="Connect Vibe Co" width={36} height={36} className="w-9 h-9" />
             </div>
             <p className="text-white/50 text-[13px] leading-relaxed max-w-[220px]">
               Local meetups, weekend trips, and nights out for people who want
