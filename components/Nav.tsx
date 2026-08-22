@@ -16,7 +16,7 @@ const NAV_LINKS = [
 ] as const;
 
 export default function Nav() {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -68,7 +68,9 @@ export default function Nav() {
             )}
           </button>
 
-          {user ? (
+          {loading ? (
+            <div className="w-20 h-8 rounded-full bg-white/5 animate-pulse" />
+          ) : user ? (
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen((v) => !v)}
