@@ -4,6 +4,14 @@ import { useState } from "react";
 import { X, Upload, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useModalA11y } from "@/lib/useModalA11y";
+import {
+  isoDateToDisplay,
+  displayDateToIso,
+  time24ToDisplay,
+  displayTimeTo24,
+  isoRangeToDisplay,
+  displayRangeToIso,
+} from "@/lib/dateFormat";
 import type { Accent, EventListing, TripListing } from "@/lib/types";
 
 const ACCENTS: Accent[] = ["magenta", "teal", "violet"];
@@ -161,20 +169,56 @@ export default function ListingFormModal(props: ListingFormModalProps) {
               </div>
               <div>
                 <label className={labelClass}>Date</label>
-                <input className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} placeholder="Sat, Aug 15" />
+                <input
+                  type="date"
+                  className={inputClass}
+                  value={displayDateToIso(date)}
+                  onChange={(e) => setDate(e.target.value ? isoDateToDisplay(e.target.value) : "")}
+                />
               </div>
               <div className="col-span-2">
                 <label className={labelClass}>Time</label>
-                <input className={inputClass} value={time} onChange={(e) => setTime(e.target.value)} placeholder="7:00 PM" />
+                <input
+                  type="time"
+                  className={inputClass}
+                  value={displayTimeTo24(time)}
+                  onChange={(e) => setTime(e.target.value ? time24ToDisplay(e.target.value) : "")}
+                />
+              </div>
+              <div className="col-span-2 flex items-center gap-3 text-[12px] text-white/40">
+                {date && <span>Shows as: {date}</span>}
+                {date && time && <span>·</span>}
+                {time && <span>{time}</span>}
               </div>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelClass}>Dates</label>
-                <input className={inputClass} value={dates} onChange={(e) => setDates(e.target.value)} placeholder="Aug 14 to Aug 16" />
+                <label className={labelClass}>Start date</label>
+                <input
+                  type="date"
+                  className={inputClass}
+                  value={displayRangeToIso(dates).start}
+                  onChange={(e) => {
+                    const { end } = displayRangeToIso(dates);
+                    setDates(isoRangeToDisplay(e.target.value, end || e.target.value));
+                  }}
+                />
               </div>
               <div>
+                <label className={labelClass}>End date</label>
+                <input
+                  type="date"
+                  className={inputClass}
+                  value={displayRangeToIso(dates).end}
+                  onChange={(e) => {
+                    const { start } = displayRangeToIso(dates);
+                    setDates(isoRangeToDisplay(start || e.target.value, e.target.value));
+                  }}
+                />
+              </div>
+              {dates && <p className="col-span-2 text-[12px] text-white/40">Shows as: {dates}</p>}
+              <div className="col-span-2">
                 <label className={labelClass}>Duration</label>
                 <input className={inputClass} value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="2 days" />
               </div>
