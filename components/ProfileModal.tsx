@@ -48,7 +48,10 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
 
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
   const [avatarPreset, setAvatarPreset] = useState(user?.avatarPreset ?? "magenta");
-  const [name, setName] = useState(user?.name ?? "");
+  const [firstName, setFirstName] = useState(() => (user?.name ?? "").trim().split(" ")[0] ?? "");
+  const [lastName, setLastName] = useState(() =>
+    (user?.name ?? "").trim().split(" ").slice(1).join(" ")
+  );
   const [pronouns, setPronouns] = useState(
     user?.pronouns && !PRONOUN_OPTIONS.includes(user.pronouns) ? "custom" : user?.pronouns ?? ""
   );
@@ -93,9 +96,11 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   function handleSave() {
     const finalPronouns = pronouns === "custom" ? customPronouns.trim() : pronouns;
     const parsedAge = Math.min(120, Math.max(1, parseInt(age, 10)));
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      showToast("Name can't be empty.");
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    const trimmedName = `${trimmedFirstName} ${trimmedLastName}`.trim();
+    if (!trimmedFirstName) {
+      showToast("First name can't be empty.");
       return;
     }
     updateProfile({
@@ -119,7 +124,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
     }, 700);
   }
 
-  const previewUser = { ...user, name, avatarUrl, avatarPreset };
+  const previewUser = { ...user, name: `${firstName} ${lastName}`.trim(), avatarUrl, avatarPreset };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
@@ -190,20 +195,40 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="mb-8">
-          <div className="flex items-center justify-between mb-3">
-            <label htmlFor="name" className="text-[13px] text-white/50">Name</label>
-            <span className="text-[11px] font-mono text-white/30">
-              {name.length}/{NAME_MAX_LENGTH}
-            </span>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <label htmlFor="firstName" className="text-[13px] text-white/50">First name</label>
+                <span className="text-[11px] font-mono text-white/30">
+                  {firstName.length}/{NAME_MAX_LENGTH}
+                </span>
+              </div>
+              <input
+                id="firstName"
+                type="text"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value.slice(0, NAME_MAX_LENGTH))}
+                placeholder="First name"
+                className="w-full bg-ink border border-white/10 rounded-xl px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-fuchsia-500/50"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <label htmlFor="lastName" className="text-[13px] text-white/50">Last name</label>
+                <span className="text-[11px] font-mono text-white/30">
+                  {lastName.length}/{NAME_MAX_LENGTH}
+                </span>
+              </div>
+              <input
+                id="lastName"
+                type="text"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value.slice(0, NAME_MAX_LENGTH))}
+                placeholder="Last name"
+                className="w-full bg-ink border border-white/10 rounded-xl px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-fuchsia-500/50"
+              />
+            </div>
           </div>
-          <input
-            id="name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value.slice(0, NAME_MAX_LENGTH))}
-            placeholder="Your name"
-            className="w-full bg-ink border border-white/10 rounded-xl px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-fuchsia-500/50"
-          />
         </div>
 
         <div className="mb-8">
