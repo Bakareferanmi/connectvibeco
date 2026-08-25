@@ -21,6 +21,7 @@ export interface User {
 }
 
 interface ProfileUpdates {
+  name?: string;
   avatarUrl?: string;
   avatarPreset?: string;
   pronouns?: string;
