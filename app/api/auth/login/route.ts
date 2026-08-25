@@ -15,7 +15,13 @@ export async function POST(req: NextRequest) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const rows = await sql`SELECT id, email, name, password_hash FROM users WHERE email = ${normalizedEmail} LIMIT 1`;
+    const rows = await sql`
+      SELECT id, email, name, password_hash, is_admin,
+        avatar_url AS "avatarUrl", avatar_preset AS "avatarPreset",
+        pronouns, orientation, bio, age, city, interests,
+        instagram, twitter, tiktok
+      FROM users WHERE email = ${normalizedEmail} LIMIT 1
+    `;
     const user = rows[0];
 
     if (!user || !user.password_hash) {
@@ -29,7 +35,8 @@ export async function POST(req: NextRequest) {
 
     const token = await signSession({ userId: user.id, email: user.email });
 
-    const res = NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name } });
+    const { password_hash: _password_hash, ...safeUser } = user;
+    const res = NextResponse.json({ ok: true, user: safeUser });
     res.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       secure: true,

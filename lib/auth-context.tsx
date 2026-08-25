@@ -47,32 +47,10 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<AuthResult>;
   loginWithGoogle: () => Promise<AuthResult>;
   logout: () => Promise<void>;
-  updateProfile: (updates: ProfileUpdates) => void;
+  updateProfile: (updates: ProfileUpdates) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-// Extended profile fields aren't in the DB yet — kept client-side for now,
-// merged on top of the real server identity. Move these into `users` columns
-// (and a PATCH /api/auth/me route) as a follow-up.
-const PROFILE_KEY = "cvc_profile_extras";
-
-function readProfileExtras(email: string): ProfileUpdates {
-  try {
-    const raw = localStorage.getItem(`${PROFILE_KEY}:${email.toLowerCase()}`);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeProfileExtras(email: string, updates: ProfileUpdates) {
-  try {
-    localStorage.setItem(`${PROFILE_KEY}:${email.toLowerCase()}`, JSON.stringify(updates));
-  } catch {
-    // storage unavailable - ignore
-  }
-}
 
 async function fetchMe(): Promise<User | null> {
   try {
@@ -80,8 +58,7 @@ async function fetchMe(): Promise<User | null> {
     if (!res.ok) return null;
     const data = await res.json();
     if (!data.ok || !data.user) return null;
-    const extras = readProfileExtras(data.user.email);
-    return { ...data.user, isAdmin: !!data.user.is_admin, ...extras };
+    return { ...data.user, isAdmin: !!data.user.is_admin };
   } catch {
     return null;
   }
@@ -129,8 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!res.ok || !data.ok) {
         return { success: false, error: data.error ?? "Incorrect email or password." };
       }
-      const extras = readProfileExtras(data.user.email);
-      setUser({ ...data.user, isAdmin: !!data.user.is_admin, ...extras });
+      setUser({ ...data.user, isAdmin: !!data.user.is_admin });
       return { success: true };
     } catch {
       return { success: false, error: "Network error. Please try again." };
@@ -144,13 +120,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: false, error: "Google sign-in isn't connected yet." };
   }
 
-  function updateProfile(updates: ProfileUpdates) {
-    setUser((current) => {
-      if (!current) return current;
-      const updated: User = { ...current, ...updates };
-      writeProfileExtras(current.email, updates);
-      return updated;
-    });
+  async function updateProfile(updates: ProfileUpdates): Promise<AuthResult> {
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(updates),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        return { success: false, error: data.error ?? "Could not save profile." };
+      }
+      setUser({ ...data.user, isAdmin: !!data.user.is_admin });
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please try again." };
+    }
   }
 
   async function logout() {

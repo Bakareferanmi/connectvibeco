@@ -67,6 +67,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const [twitter, setTwitter] = useState(user?.twitter ?? "");
   const [tiktok, setTiktok] = useState(user?.tiktok ?? "");
   const [justSaved, setJustSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   function toggleInterest(interest: string) {
     setInterests((current) =>
@@ -93,7 +94,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
     setAvatarPreset(id);
   }
 
-  function handleSave() {
+  async function handleSave() {
     const finalPronouns = pronouns === "custom" ? customPronouns.trim() : pronouns;
     const parsedAge = Math.min(120, Math.max(1, parseInt(age, 10)));
     const trimmedFirstName = firstName.trim();
@@ -103,7 +104,8 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
       showToast("First name can't be empty.");
       return;
     }
-    updateProfile({
+    setSaving(true);
+    const result = await updateProfile({
       name: trimmedName,
       avatarUrl: avatarUrl || undefined,
       avatarPreset: avatarUrl ? undefined : avatarPreset,
@@ -117,6 +119,11 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
       twitter: cleanHandle(twitter) || undefined,
       tiktok: cleanHandle(tiktok) || undefined,
     });
+    setSaving(false);
+    if (!result.success) {
+      showToast(result.error ?? "Could not save profile.");
+      return;
+    }
     showToast("Profile updated");
     setJustSaved(true);
     setTimeout(() => {
@@ -407,7 +414,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
           </button>
           <button
             onClick={handleSave}
-            disabled={justSaved}
+            disabled={justSaved || saving}
             className="flex-1 flex items-center justify-center gap-1.5 bg-fuchsia-500 hover:bg-fuchsia-400 transition-colors text-white text-[14px] font-medium px-6 py-3 rounded-full disabled:opacity-90"
           >
             {justSaved ? (
@@ -415,6 +422,8 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
                 <CheckIcon className="w-4 h-4" />
                 Saved
               </>
+            ) : saving ? (
+              "Saving…"
             ) : (
               "Save"
             )}
