@@ -16,6 +16,13 @@ import type { Accent, EventListing, TripListing } from "@/lib/types";
 
 const ACCENTS: Accent[] = ["magenta", "teal", "violet"];
 
+const CURRENCIES = [
+  { code: "GBP", symbol: "£", enabled: true },
+  { code: "NGN", symbol: "₦", enabled: false },
+  { code: "USD", symbol: "$", enabled: false },
+] as const;
+type CurrencyCode = (typeof CURRENCIES)[number]["code"];
+
 type EventDraft = Omit<EventListing, "id">;
 type TripDraft = Omit<TripListing, "id">;
 
@@ -46,7 +53,12 @@ export default function ListingFormModal(props: ListingFormModalProps) {
 
   const [title, setTitle] = useState(props.initial?.title ?? "");
   const [location, setLocation] = useState(props.initial?.location ?? "");
-  const [price, setPrice] = useState(props.initial?.price ?? "");
+  const [currency, setCurrency] = useState<CurrencyCode>("GBP");
+  const [priceAmount, setPriceAmount] = useState(
+    (props.initial?.price ?? "").replace(/[^0-9.]/g, "")
+  );
+  const currencySymbol = CURRENCIES.find((c) => c.code === currency)?.symbol ?? "£";
+  const price = priceAmount.trim() ? `${currencySymbol}${priceAmount.trim()}` : "";
   const [spots, setSpots] = useState(props.initial?.spots?.toString() ?? "10");
   const [accent, setAccent] = useState<Accent>(props.initial?.accent ?? "magenta");
   const [description, setDescription] = useState(props.initial?.description ?? "");
@@ -233,7 +245,30 @@ export default function ListingFormModal(props: ListingFormModalProps) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Price</label>
-              <input className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="£15" required />
+              <div className="flex gap-2">
+                <select
+                  className={`${inputClass} w-[92px] px-2`}
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                >
+                  {CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code} disabled={!c.enabled}>
+                      {c.symbol} {c.code}
+                      {!c.enabled ? " (soon)" : ""}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className={inputClass}
+                  value={priceAmount}
+                  onChange={(e) => setPriceAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+                  placeholder="15"
+                  required
+                />
+              </div>
             </div>
             <div>
               <label className={labelClass}>Spots</label>
