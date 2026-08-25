@@ -34,6 +34,7 @@ const ORIENTATION_OPTIONS = [
   "Prefer not to say",
 ];
 const BIO_MAX_LENGTH = 160;
+const NAME_MAX_LENGTH = 40;
 
 function cleanHandle(value: string) {
   return value.trim().replace(/^@/, "");
@@ -47,6 +48,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
 
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
   const [avatarPreset, setAvatarPreset] = useState(user?.avatarPreset ?? "magenta");
+  const [name, setName] = useState(user?.name ?? "");
   const [pronouns, setPronouns] = useState(
     user?.pronouns && !PRONOUN_OPTIONS.includes(user.pronouns) ? "custom" : user?.pronouns ?? ""
   );
@@ -91,7 +93,13 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   function handleSave() {
     const finalPronouns = pronouns === "custom" ? customPronouns.trim() : pronouns;
     const parsedAge = Math.min(120, Math.max(1, parseInt(age, 10)));
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      showToast("Name can't be empty.");
+      return;
+    }
     updateProfile({
+      name: trimmedName,
       avatarUrl: avatarUrl || undefined,
       avatarPreset: avatarUrl ? undefined : avatarPreset,
       pronouns: finalPronouns || undefined,
@@ -111,7 +119,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
     }, 700);
   }
 
-  const previewUser = { ...user, avatarUrl, avatarPreset };
+  const previewUser = { ...user, name, avatarUrl, avatarPreset };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
@@ -179,6 +187,23 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
               );
             })}
           </div>
+        </div>
+
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-3">
+            <label htmlFor="name" className="text-[13px] text-white/50">Name</label>
+            <span className="text-[11px] font-mono text-white/30">
+              {name.length}/{NAME_MAX_LENGTH}
+            </span>
+          </div>
+          <input
+            id="name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value.slice(0, NAME_MAX_LENGTH))}
+            placeholder="Your name"
+            className="w-full bg-ink border border-white/10 rounded-xl px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-fuchsia-500/50"
+          />
         </div>
 
         <div className="mb-8">
