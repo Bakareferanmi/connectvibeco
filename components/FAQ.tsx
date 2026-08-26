@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { getFaqs, DEFAULT_FAQS, type FaqItem } from "@/lib/content";
+import { fetchSiteContent, DEFAULT_FAQS, type FaqItem } from "@/lib/content";
 
 export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQS);
 
   useEffect(() => {
-    setFaqs(getFaqs());
+    fetchSiteContent().then((content) => setFaqs(content.faqs));
   }, []);
 
   if (faqs.length === 0) return null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTestimonials, DEFAULT_TESTIMONIALS, type TestimonialItem, type TestimonialAccent } from "@/lib/content";
+import { fetchSiteContent, DEFAULT_TESTIMONIALS, type TestimonialItem, type TestimonialAccent } from "@/lib/content";
 
 const ACCENT_BORDER: Record<TestimonialAccent, string> = {
   fuchsia: "border-fuchsia-500/30",
@@ -13,7 +13,7 @@ export default function Testimonials() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(DEFAULT_TESTIMONIALS);
 
   useEffect(() => {
-    setTestimonials(getTestimonials());
+    fetchSiteContent().then((content) => setTestimonials(content.testimonials));
   }, []);
 
   if (testimonials.length === 0) return null;

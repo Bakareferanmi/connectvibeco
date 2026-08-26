@@ -1,27 +1,10 @@
-const HERO_KEY = "connectvibe:admin:hero";
-const FAQ_KEY = "connectvibe:admin:faq";
-const TESTIMONIALS_KEY = "connectvibe:admin:testimonials";
-
-function readJSON<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJSON(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // storage unavailable - ignore
-  }
-}
-
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+}
+
+interface SaveResult {
+  success: boolean;
+  error?: string;
 }
 
 /* ---------------- Homepage hero ---------------- */
@@ -44,14 +27,6 @@ export const DEFAULT_HERO: HeroContent = {
   ctaLabel: "Browse events",
   ctaHref: "/events",
 };
-
-export function getHero(): HeroContent {
-  return readJSON<HeroContent>(HERO_KEY, DEFAULT_HERO);
-}
-
-export function saveHero(hero: HeroContent) {
-  writeJSON(HERO_KEY, hero);
-}
 
 /* ---------------- FAQ ---------------- */
 
@@ -99,14 +74,6 @@ export const DEFAULT_FAQS: FaqItem[] = [
   },
 ];
 
-export function getFaqs(): FaqItem[] {
-  return readJSON<FaqItem[]>(FAQ_KEY, DEFAULT_FAQS);
-}
-
-export function saveFaqs(items: FaqItem[]) {
-  writeJSON(FAQ_KEY, items);
-}
-
 export function newFaqItem(): FaqItem {
   return { id: makeId("faq"), question: "", answer: "" };
 }
@@ -148,14 +115,63 @@ export const DEFAULT_TESTIMONIALS: TestimonialItem[] = [
   },
 ];
 
-export function getTestimonials(): TestimonialItem[] {
-  return readJSON<TestimonialItem[]>(TESTIMONIALS_KEY, DEFAULT_TESTIMONIALS);
-}
-
-export function saveTestimonials(items: TestimonialItem[]) {
-  writeJSON(TESTIMONIALS_KEY, items);
-}
-
 export function newTestimonialItem(): TestimonialItem {
   return { id: makeId("t"), quote: "", name: "", context: "", accent: "fuchsia" };
+}
+
+/* ---------------- Fetch / save (backed by the database) ---------------- */
+
+export interface SiteContent {
+  hero: HeroContent;
+  faqs: FaqItem[];
+  testimonials: TestimonialItem[];
+}
+
+// Reads whatever admins have published. Any section not yet saved in the
+// database falls back to its default, so the site always has something to
+// show even before an admin has touched the content panel.
+export async function fetchSiteContent(): Promise<SiteContent> {
+  try {
+    const res = await fetch("/api/content");
+    if (!res.ok) throw new Error("Failed to load content");
+    const data = await res.json();
+    const content = data.ok ? data.content ?? {} : {};
+    return {
+      hero: content.hero ?? DEFAULT_HERO,
+      faqs: content.faqs ?? DEFAULT_FAQS,
+      testimonials: content.testimonials ?? DEFAULT_TESTIMONIALS,
+    };
+  } catch {
+    return { hero: DEFAULT_HERO, faqs: DEFAULT_FAQS, testimonials: DEFAULT_TESTIMONIALS };
+  }
+}
+
+async function saveContent(key: "hero" | "faqs" | "testimonials", value: unknown): Promise<SaveResult> {
+  try {
+    const res = await fetch("/api/content", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ key, value }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      return { success: false, error: data.error ?? "Could not save. Please try again." };
+    }
+    return { success: true };
+  } catch {
+    return { success: false, error: "Network error. Please try again." };
+  }
+}
+
+export function saveHero(hero: HeroContent): Promise<SaveResult> {
+  return saveContent("hero", hero);
+}
+
+export function saveFaqs(items: FaqItem[]): Promise<SaveResult> {
+  return saveContent("faqs", items);
+}
+
+export function saveTestimonials(items: TestimonialItem[]): Promise<SaveResult> {
+  return saveContent("testimonials", items);
 }

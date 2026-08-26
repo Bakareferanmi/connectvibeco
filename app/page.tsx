@@ -7,7 +7,7 @@ import Testimonials from "@/components/Testimonials";
 import FAQ from "@/components/FAQ";
 import Footer from "@/components/Footer";
 import Nav from "@/components/Nav";
-import { getHero, DEFAULT_HERO, type HeroContent } from "@/lib/content";
+import { fetchSiteContent, DEFAULT_HERO, type HeroContent } from "@/lib/content";
 import type { EventListing } from "@/lib/types";
 
 const TABS = ["nearby", "this week", "trips"] as const;
@@ -30,7 +30,7 @@ export default function HomePage() {
         if (data.ok) setEvents(data.events);
       })
       .catch(() => {});
-    setHero(getHero());
+    fetchSiteContent().then((content) => setHero(content.hero));
   }, []);
 
   const filteredEvents = useMemo(() => {

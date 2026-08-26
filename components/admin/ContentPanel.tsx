@@ -4,12 +4,10 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/lib/toast-context";
 import {
-  getHero,
+  fetchSiteContent,
   saveHero,
-  getFaqs,
   saveFaqs,
   newFaqItem,
-  getTestimonials,
   saveTestimonials,
   newTestimonialItem,
   type HeroContent,
@@ -38,33 +36,35 @@ export default function ContentPanel() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
 
   useEffect(() => {
-    setHero(getHero());
-    setFaqs(getFaqs());
-    setTestimonials(getTestimonials());
+    fetchSiteContent().then((content) => {
+      setHero(content.hero);
+      setFaqs(content.faqs);
+      setTestimonials(content.testimonials);
+    });
   }, []);
 
-  function handleSaveHero() {
+  async function handleSaveHero() {
     if (!hero) return;
-    saveHero(hero);
-    showToast("Hero updated");
+    const result = await saveHero(hero);
+    showToast(result.success ? "Hero updated" : result.error ?? "Could not save hero.");
   }
 
   function updateFaq(id: string, updates: Partial<FaqItem>) {
     setFaqs((prev) => prev.map((f) => (f.id === id ? { ...f, ...updates } : f)));
   }
 
-  function handleSaveFaqs() {
-    saveFaqs(faqs);
-    showToast("FAQ updated");
+  async function handleSaveFaqs() {
+    const result = await saveFaqs(faqs);
+    showToast(result.success ? "FAQ updated" : result.error ?? "Could not save FAQ.");
   }
 
   function updateTestimonial(id: string, updates: Partial<TestimonialItem>) {
     setTestimonials((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   }
 
-  function handleSaveTestimonials() {
-    saveTestimonials(testimonials);
-    showToast("Testimonials updated");
+  async function handleSaveTestimonials() {
+    const result = await saveTestimonials(testimonials);
+    showToast(result.success ? "Testimonials updated" : result.error ?? "Could not save testimonials.");
   }
 
   if (!hero) return null;
