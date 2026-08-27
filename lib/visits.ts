@@ -1,34 +1,35 @@
-const VISITS_KEY = "connectvibe:visits";
+const SESSION_ID_KEY = "connectvibe:session-id";
 const SESSION_FLAG = "connectvibe:visit-logged";
-const DAYS_WINDOW = 14;
 
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function readCounts(): Record<string, number> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(VISITS_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, number>) : {};
-  } catch {
-    return {};
+function getOrCreateSessionId(): string {
+  let id = sessionStorage.getItem(SESSION_ID_KEY);
+  if (!id) {
+    id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    sessionStorage.setItem(SESSION_ID_KEY, id);
   }
+  return id;
 }
 
 /**
  * Records one visit for today, at most once per browser session (tab),
- * so refreshes and page navigations don't inflate the count.
+ * so refreshes and page navigations don't inflate the count. Deduping is
+ * enforced server-side too, so this is safe to call more than once.
  */
 export function trackVisit() {
   if (typeof window === "undefined") return;
   try {
     if (sessionStorage.getItem(SESSION_FLAG)) return;
     sessionStorage.setItem(SESSION_FLAG, "1");
-    const data = readCounts();
-    const key = todayKey();
-    data[key] = (data[key] || 0) + 1;
-    localStorage.setItem(VISITS_KEY, JSON.stringify(data));
+    const sessionId = getOrCreateSessionId();
+    fetch("/api/visits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+      keepalive: true,
+    }).catch(() => {});
   } catch {
     // storage unavailable - ignore
   }
@@ -40,24 +41,20 @@ export interface VisitDay {
   count: number;
 }
 
-export function getVisitsByDay(): VisitDay[] {
-  const data = readCounts();
-  const now = new Date();
-  const result: VisitDay[] = [];
-  for (let i = DAYS_WINDOW - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    result.push({
-      date: key,
-      count: data[key] || 0,
-      label: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-    });
-  }
-  return result;
+export interface VisitStats {
+  visitsByDay: VisitDay[];
+  totalVisits: number;
 }
 
-export function getTotalVisits(): number {
-  const data = readCounts();
-  return Object.values(data).reduce((sum, n) => sum + n, 0);
+// Admin-only: reads real, cross-device visit counts from the database.
+export async function fetchVisitStats(): Promise<VisitStats> {
+  try {
+    const res = await fetch("/api/visits", { credentials: "include" });
+    if (!res.ok) throw new Error("Failed to load visit stats");
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error ?? "Failed to load visit stats");
+    return { visitsByDay: data.visitsByDay, totalVisits: data.totalVisits };
+  } catch {
+    return { visitsByDay: [], totalVisits: 0 };
+  }
 }
