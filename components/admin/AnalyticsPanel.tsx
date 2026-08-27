@@ -5,7 +5,7 @@ import { AlertTriangle, DollarSign, Ticket as TicketIcon, TrendingUp, Crown, Eye
 import StatTile from "@/components/admin/StatTile";
 import BarChart from "@/components/admin/BarChart";
 import DonutChart from "@/components/admin/DonutChart";
-import { getVisitsByDay, getTotalVisits, type VisitDay } from "@/lib/visits";
+import { fetchVisitStats, type VisitDay } from "@/lib/visits";
 import { computeAnalytics } from "@/lib/analytics";
 import type { EventListing, TripListing } from "@/lib/types";
 import type { AdminBookingRow, AdminMembershipRow } from "@/lib/admin-types";
@@ -30,8 +30,10 @@ export default function AnalyticsPanel() {
     fetch("/api/trips").then((r) => r.json()).then((d) => d.ok && setTrips(d.trips)).catch(() => {});
     fetch("/api/admin/bookings", { credentials: "include" }).then((r) => r.json()).then((d) => d.ok && setBookings(d.bookings)).catch(() => {});
     fetch("/api/admin/memberships", { credentials: "include" }).then((r) => r.json()).then((d) => d.ok && setMemberships(d.memberships)).catch(() => {});
-    setVisits(getVisitsByDay());
-    setTotalVisits(getTotalVisits());
+    fetchVisitStats().then((stats) => {
+      setVisits(stats.visitsByDay);
+      setTotalVisits(stats.totalVisits);
+    });
   }, []);
 
   const analytics = useMemo(
@@ -76,12 +78,12 @@ export default function AnalyticsPanel() {
           Site visits, last 14 days
         </h2>
         {totalVisits === 0 ? (
-          <p className="text-white/40 text-[13px] py-6 text-center">No visits logged yet on this device.</p>
+          <p className="text-white/40 text-[13px] py-6 text-center">No visits logged yet.</p>
         ) : (
           <BarChart data={visits.map((v) => ({ label: v.label, value: v.count }))} />
         )}
         <p className="text-[11px] text-white/30 mt-3">
-          Counted once per browser session, so refreshes and page-to-page navigation don&apos;t inflate the number.
+          Counted once per visitor session per day, across all devices.
         </p>
       </div>
 
@@ -174,8 +176,7 @@ export default function AnalyticsPanel() {
       )}
 
       <p className="text-[12px] text-white/35 leading-relaxed max-w-xl">
-        Bookings and memberships are calculated from the database across all devices. Site visits are still
-        counted per-browser.
+        Bookings, memberships, and site visits are all calculated from the database across all devices.
       </p>
     </div>
   );
